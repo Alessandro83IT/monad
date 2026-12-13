@@ -336,7 +336,7 @@ set_tests_properties(generation_operation_test PROPERTIES TIMEOUT 60)
 
 set_tests_properties(initial_activation_test PROPERTIES TIMEOUT 30)
 add_test(NAME initial_activation_migration_test COMMAND initial_activation_test migration)
-set_tests_properties(initial_activation_migration_test PROPERTIES LABELS "privileged" TIMEOUT 180)
+set_tests_properties(initial_activation_migration_test PROPERTIES LABELS "privileged" SKIP_RETURN_CODE 77 TIMEOUT 180)
 
 # The original dependency is used only by independent qualification consumers.
 # Production uses the private self-contained fork, never this include directory.
