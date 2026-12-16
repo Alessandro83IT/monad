@@ -10,6 +10,9 @@
 #include <algorithm>
 #include <fcntl.h>
 #include <iostream>
+#include <unistd.h>
+#include <sys/syscall.h>
+#include <linux/capability.h>
 using namespace athena::activation;
 using namespace execution_test;
 namespace {
@@ -782,11 +785,23 @@ void migration(const std::string &kind) {
 }
 int main(int argc, char **argv) {
     try {
-        if (argc == 2 && std::string(argv[1]) == "migration")
+        if (argc == 2 && std::string(argv[1]) == "migration") {
+            if (::geteuid() != 0) {
+                std::cout << "SKIP: Debian qualification VM root required\n";
+                return 77;
+            }
+            __user_cap_header_struct header{_LINUX_CAPABILITY_VERSION_3, 0};
+            __user_cap_data_struct data[2]{};
+            if (::syscall(SYS_capget, &header, data) < 0 ||
+                !(data[CAP_SYS_ADMIN / 32].effective & (1u << (CAP_SYS_ADMIN % 32)))) {
+                std::cout << "SKIP: CAP_SYS_ADMIN required for migration qualification\n";
+                return 77;
+            }
             for (const auto &kind : {"tree", "alias", "artifact"})
                 migration(kind);
-        else
+        } else {
             run();
+        }
     } catch (const InitialActivationError &e) {
         std::cerr << "stage " << int(e.stage) << " cause " << int(e.cause) << " outcome "
                   << int(e.outcome) << "\n";
